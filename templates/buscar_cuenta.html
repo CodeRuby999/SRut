@@ -1,0 +1,1344 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Búsqueda por Cuenta - Enrutamiento</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #020617 0%, #0f172a 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .search-card {
+            background: #1e293b;
+            color: #e2e8f0;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #e2e8f0;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #3b82f6;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+            background: #0f172a;
+            color: #e2e8f0;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn-search {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .btn-search:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-search:active {
+            transform: translateY(0);
+        }
+
+        .btn-search:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #3b82f6;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error-message {
+            background: #fee;
+            border-left: 4px solid #f44;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+            display: none;
+            color: #333;
+        }
+
+        .error-message.show {
+            display: block;
+        }
+
+        .results {
+            display: none;
+        }
+
+        .results.show {
+            display: block;
+        }
+
+        .producto-card {
+            background: #1e293b;
+            color: #e2e8f0;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+
+        .producto-card h2 {
+            color: #3b82f6;
+            margin-bottom: 15px;
+            font-size: 1.5rem;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        .info-item {
+            padding: 10px;
+            background: #0f172a;
+            border-radius: 8px;
+        }
+
+        .info-label {
+            font-weight: 600;
+            color: #94a3b8;
+            font-size: 0.85rem;
+            margin-bottom: 5px;
+        }
+
+        .info-value {
+            color: #e2e8f0;
+            font-size: 1rem;
+        }
+
+        .back-link {
+            display: inline-block;
+            margin-top: 15px;
+            color: #667eea;
+            text-decoration: none;
+            font-size: 0.95rem;
+            transition: color 0.3s;
+        }
+
+        .back-link:hover {
+            color: #764ba2;
+        }
+
+        /* Estilos para candidatos (igual que buscar_product.html) */
+        .candidatos-section {
+            background: #1e293b;
+            color: #e2e8f0;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+
+        .candidatos-section h2 {
+            color: #3b82f6;
+            margin-bottom: 20px;
+            font-size: 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            cursor: pointer;
+            user-select: none;
+            transition: color 0.3s ease;
+            padding: 10px;
+            margin: -10px -10px 20px -10px;
+            border-radius: 8px;
+        }
+
+        .candidatos-section h2:hover {
+            background: rgba(59, 130, 246, 0.1);
+        }
+
+        .candidatos-header-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .toggle-icon {
+            transition: transform 0.3s ease;
+            color: #3b82f6;
+            font-size: 1.2rem;
+        }
+
+        .toggle-icon.collapsed {
+            transform: rotate(-90deg);
+        }
+
+        .candidatos-content {
+            max-height: 5000px;
+            overflow: hidden;
+            transition: max-height 0.5s ease, opacity 0.3s ease;
+            opacity: 1;
+        }
+
+        .candidatos-content.collapsed {
+            max-height: 0;
+            opacity: 0;
+        }
+
+        .candidato-card {
+            background: #0f172a;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 15px;
+            border-left: 4px solid #3b82f6;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .candidato-card:hover {
+            transform: translateX(5px);
+            box-shadow: 0 3px 15px rgba(0,0,0,0.1);
+        }
+
+        .candidato-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .candidato-numero {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #3b82f6;
+        }
+
+        .candidato-tipo {
+            background: #3b82f6;
+            color: white;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .candidato-tipo.anterior {
+            background: #f59e0b;
+        }
+
+        .candidato-tipo.posterior {
+            background: #10b981;
+        }
+
+        .candidato-direccion {
+            background: rgba(59, 130, 246, 0.05);
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            font-size: 1rem;
+            color: #e2e8f0;
+        }
+
+        .candidato-direccion strong {
+            color: #3b82f6;
+            margin-right: 8px;
+        }
+
+        .candidato-info {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+
+        .candidato-info-item {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 10px 12px;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .candidato-info-label {
+            font-weight: 600;
+            color: #94a3b8;
+            margin-right: 10px;
+        }
+
+        .candidato-info-value {
+            color: #e2e8f0;
+            font-weight: 500;
+            flex: 1;
+            text-align: right;
+            margin-right: 8px;
+        }
+
+        .candidato-copy-btn {
+            background: #3b82f6;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            font-weight: 600;
+            margin-left: 8px;
+            transition: all 0.2s;
+        }
+
+        .candidato-copy-btn:hover {
+            background: #2563eb;
+            transform: scale(1.05);
+        }
+
+        .candidato-copy-btn.copied {
+            background: #10b981 !important;
+            box-shadow: 0 2px 10px rgba(16, 185, 129, 0.4);
+        }
+
+        /* Estilos para recomendación */
+        .recomendacion-card {
+            background: #1e293b;
+            color: #e2e8f0;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+
+        .recomendacion-card h2 {
+            color: #3b82f6;
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+        }
+
+        .recomendacion-info {
+            background: #0f172a;
+            border-radius: 10px;
+            padding: 20px;
+            border-left: 4px solid #3b82f6;
+        }
+
+        .recomendacion-item {
+            margin-bottom: 15px;
+            font-size: 1rem;
+        }
+
+        .recomendacion-label {
+            font-weight: 600;
+            color: #94a3b8;
+            font-size: 0.9rem;
+            margin-bottom: 5px;
+        }
+
+        .recomendacion-value {
+            font-weight: 700;
+            font-size: 1.1rem;
+            color: #e2e8f0;
+        }
+
+        .copy-btn {
+            background: #3b82f6;
+            border: none;
+            color: white;
+            padding: 8px 15px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin-left: 10px;
+            transition: all 0.3s ease;
+        }
+
+        .copy-btn:hover {
+            background: #2563eb;
+            transform: translateY(-2px);
+        }
+
+        .copy-btn.copied {
+            background: #10b981 !important;
+        }
+
+        .recomendacion-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        /* Estilos para itinerarios */
+        .itinerarios-section {
+            background: #1e293b;
+            color: #e2e8f0;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+
+        .itinerarios-section h2 {
+            color: #3b82f6;
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+        }
+
+        .itinerario-item {
+            background: #0f172a;
+            padding: 15px;
+            margin-bottom: 12px;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.3s ease;
+            border-left: 4px solid #3b82f6;
+        }
+
+        .itinerario-item:hover {
+            background: #1e293b;
+            transform: translateX(5px);
+        }
+
+        .itinerario-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .itinerario-numero {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: #3b82f6;
+        }
+
+        .itinerario-count {
+            background: #3b82f6;
+            color: white;
+            padding: 6px 15px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .btn-ver-itinerario {
+            background: #3b82f6;
+            border: none;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-ver-itinerario:hover {
+            background: #2563eb;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(37, 99, 235, 0.4);
+        }
+
+        /* Estilos para el modal */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            backdrop-filter: blur(5px);
+            animation: fadeIn 0.3s ease;
+        }
+
+        .modal-overlay.show {
+            display: flex;
+        }
+
+        .modal-container {
+            background: #1e293b;
+            color: #e2e8f0;
+            border-radius: 15px;
+            max-width: 900px;
+            width: 100%;
+            max-height: 85vh;
+            overflow: hidden;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            animation: slideUp 0.3s ease;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .modal-header {
+            background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%);
+            color: white;
+            padding: 20px 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-radius: 15px 15px 0 0;
+        }
+
+        .modal-header h2 {
+            margin: 0;
+            font-size: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .modal-close {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: white;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            transition: all 0.3s ease;
+        }
+
+        .modal-close:hover {
+            background: rgba(255,255,255,0.4);
+            transform: rotate(90deg);
+        }
+
+        .modal-body {
+            padding: 25px;
+            overflow-y: auto;
+            flex: 1;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.8rem;
+            }
+
+            .info-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .candidato-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 10px;
+            }
+
+            .candidato-info {
+                grid-template-columns: 1fr;
+            }
+
+            .itinerario-item {
+                flex-direction: column;
+                gap: 15px;
+                align-items: stretch;
+            }
+
+            .itinerario-info {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 10px;
+            }
+
+            .btn-ver-itinerario {
+                width: 100%;
+                justify-content: center;
+            }
+
+            .modal-container {
+                max-width: 95%;
+                max-height: 90vh;
+            }
+
+            .modal-header h2 {
+                font-size: 1.2rem;
+            }
+
+            .modal-body {
+                padding: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Notificación de procesamiento en curso -->
+    <div id="notificacionProcesando" style="display: none; position: fixed; top: 20px; right: 20px; background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%); color: white; padding: 15px 20px; border-radius: 10px; box-shadow: 0 10px 30px rgba(139, 92, 246, 0.5); z-index: 10000; animation: slideInRight 0.5s ease;">
+        <div style="display: flex; align-items: center; gap: 12px;">
+            <i class="fas fa-spinner fa-spin"></i>
+            <div>
+                <div style="font-weight: 600; font-size: 0.95rem;">Procesamiento en curso</div>
+                <div id="notificacionDetalle" style="font-size: 0.85rem; opacity: 0.9; margin-top: 3px;">Búsqueda masiva en segundo plano</div>
+            </div>
+            <a href="/buscar-masivo" style="background: rgba(255,255,255,0.2); color: white; padding: 8px 15px; border-radius: 6px; text-decoration: none; font-size: 0.85rem; font-weight: 600; margin-left: 10px;">
+                Ver Progreso
+            </a>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="header">
+            <h1><i class="fas fa-id-card"></i> Buscar por cuenta</h1>
+            <p>Buscar por Número de Cuenta</p>
+            <a href="/" class="back-link">
+                <i class="fas fa-arrow-left"></i> Volver al inicio
+            </a>
+        </div>
+
+        <div class="search-card">
+            <h3 style="color: #667eea; margin-bottom: 15px; display: flex; align-items: center; gap: 10px;">
+                <i class="fas fa-search"></i> Buscar Producto por Cuenta
+            </h3>
+            <div class="form-group">
+                <label for="subscriptionId">Número de Cuenta (Subscription ID)</label>
+                <input type="text" id="subscriptionId" placeholder="Ingrese el número de cuenta" required>
+            </div>
+            <button class="btn-search" onclick="buscarPorCuenta()">
+                <i class="fas fa-search"></i> Buscar
+            </button>
+        </div>
+
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p style="margin-top: 15px; color: white; font-weight: 600;">Buscando...</p>
+        </div>
+
+        <div class="error-message" id="errorMessage"></div>
+
+        <div class="results" id="results">
+            <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 15px; border-radius: 10px 10px 0 0; margin-bottom: 0;">
+                <h3 style="color: white; margin: 0; display: flex; align-items: center; gap: 10px;">
+                    <i class="fas fa-id-card"></i> Resultados - Búsqueda por Cuenta
+                </h3>
+            </div>
+            
+            <div class="producto-card">
+                <h2><i class="fas fa-check-circle"></i> Producto Encontrado</h2>
+                <div class="info-grid" id="productoInfo"></div>
+            </div>
+
+            <div class="error-message" id="errorMessageResults"></div>
+
+            <div class="candidatos-section" id="candidatosSection" style="display: none;">
+                <h2 onclick="toggleCandidatos()">
+                    <span class="candidatos-header-title">
+                        <i class="fas fa-users"></i> Vecinos y Candidatos Cercanos
+                    </span>
+                    <i class="fas fa-chevron-down toggle-icon" id="toggleIcon"></i>
+                </h2>
+                <div class="candidatos-content" id="candidatosContent">
+                    <div id="candidatosList"></div>
+                </div>
+            </div>
+
+            <div class="itinerarios-section" id="itinerariosSection" style="display: none;">
+            </div>
+
+            <!-- Modal para mostrar candidatos por itinerario -->
+            <div class="modal-overlay" id="modalOverlay" onclick="cerrarModal(event)">
+                <div class="modal-container" onclick="event.stopPropagation()">
+                    <div class="modal-header">
+                        <h2 id="modalTitle"><i class="fas fa-route"></i> Candidatos del Itinerario</h2>
+                        <button class="modal-close" onclick="cerrarModal(event); event.stopPropagation();">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                    <div class="modal-body" id="modalBody">
+                    </div>
+                </div>
+            </div>
+
+            <div class="recomendacion-card" id="recomendacionCard" style="display: none;">
+                <h2><i class="fas fa-star"></i> Recomendación</h2>
+                <div class="recomendacion-info" id="recomendacionInfo"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Verificar procesamiento masivo en curso
+            (function verificarProcesamientoMasivo() {
+                const sessionId = localStorage.getItem('masivo_session_id');
+                
+                if (sessionId) {
+                    fetch(`/api/progreso-masivo/${sessionId}`)
+                        .then(response => {
+                            if (response.status === 404) {
+                                // Si la sesión no se encuentra, significa que ya terminó y fue limpiada.
+                                // Limpiar localmente y detener la verificación.
+                                console.log('Sesión finalizada y limpiada del servidor. Limpiando localmente.');
+                                document.getElementById('notificacionProcesando').style.display = 'none';
+                                localStorage.removeItem('masivo_session_id');
+                                localStorage.removeItem('masivo_tiempo_inicio');
+                                return Promise.reject('Sesión no encontrada, finalizando sondeo.');
+                            }
+                            if (!response.ok) {
+                                throw new Error('No se pudo obtener el estado del servidor');
+                            }
+                            return response.json();
+                        })
+                        .then(data => {
+                            const notificacion = document.getElementById('notificacionProcesando');
+                            const notificacionDetalle = document.getElementById('notificacionDetalle');
+                            const spinnerIcon = notificacion.querySelector('i');
+
+                            if (data.completado) {
+                                // Estado: Completado
+                                notificacionDetalle.textContent = '¡Procesamiento completado!';
+                                spinnerIcon.className = 'fas fa-check-circle';
+                                notificacion.style.background = 'linear-gradient(135deg, #10b981 0%, #059669 100%)';
+                                notificacion.style.display = 'block';
+
+                                // Ocultar después de 5 segundos, pero NO limpiar el session ID.
+                                // La página de búsqueda masiva se encargará de la limpieza.
+                                setTimeout(() => {
+                                    notificacion.style.display = 'none';
+                                    // Restaurar estilo original para futuras notificaciones
+                                    spinnerIcon.className = 'fas fa-spinner fa-spin';
+                                    notificacion.style.background = 'linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%)';
+                                }, 5000);
+                                // Detener la verificación en esta página, ya que el proceso ha terminado.
+                                return;
+
+                            } else if (!data.cancelado && data.status !== 'error') {
+                                // Estado: En progreso
+                                const porcentaje = Math.round((data.procesados / data.total) * 100);
+                                notificacionDetalle.textContent = `${data.procesados} de ${data.total} productos (${porcentaje}%)`;
+                                notificacion.style.display = 'block';
+                                setTimeout(verificarProcesamientoMasivo, 2000); // Continuar verificando
+
+                            } else {
+                                // Estado: Cancelado, Error o Inactivo
+                                notificacion.style.display = 'none';
+                                localStorage.removeItem('masivo_session_id');
+                                localStorage.removeItem('masivo_tiempo_inicio');
+                            }
+                        })
+                        .catch((error) => {
+                            // No mostrar el error de 'Sesión no encontrada' en la consola, es un caso esperado.
+                            if (error !== 'Sesión no encontrada, finalizando sondeo.') {
+                                console.log('Error verificando procesamiento masivo:', error);
+                            }
+                            document.getElementById('notificacionProcesando').style.display = 'none';
+                        });
+                }
+            })();
+        });
+
+        async function buscarPorCuenta() {
+            const subscriptionId = document.getElementById('subscriptionId').value.trim();
+            
+            if (!subscriptionId) {
+                mostrarError('Por favor ingrese un número de cuenta');
+                return;
+            }
+
+            // Ocultar resultados y errores previos
+            document.getElementById('results').classList.remove('show');
+            document.getElementById('errorMessage').classList.remove('show');
+            
+            // Mostrar loading
+            document.getElementById('loading').style.display = 'block';
+            document.querySelector('.btn-search').disabled = true;
+
+            try {
+                const response = await fetch('/api/buscar-por-cuenta', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ subscription_id: subscriptionId })
+                });
+
+                const data = await response.json();
+
+                // Ocultar loading
+                document.getElementById('loading').style.display = 'none';
+                document.querySelector('.btn-search').disabled = false;
+
+                if (data.error || !data.success) {
+                    mostrarError(data.error || 'No se encontraron resultados');
+                    return;
+                }
+
+                if (data.productos && data.productos.length > 0) {
+                    // Si hay múltiples productos, mostrar advertencia
+                    if (data.productos.length > 1) {
+                        mostrarError(`Se encontraron ${data.productos.length} productos para esta cuenta. Mostrando el primero. PRODUCT_IDs encontrados: ${data.productos.map(p => p.PRODUCT_ID).join(', ')}`);
+                    }
+                    
+                    // Buscar candidatos del primer producto
+                    await buscarCandidatosProducto(data.productos[0].PRODUCT_ID);
+                } else {
+                    mostrarError('No se encontraron productos para esta cuenta');
+                }
+
+            } catch (error) {
+                document.getElementById('loading').style.display = 'none';
+                document.querySelector('.btn-search').disabled = false;
+                mostrarError('Error al conectar con el servidor: ' + error.message);
+            }
+        }
+
+        async function buscarCandidatosProducto(productId) {
+            // Guardar productId globalmente para uso en otras funciones
+            window.currentProductId = productId;
+            
+            // Mostrar loading nuevamente
+            document.getElementById('loading').style.display = 'block';
+
+            try {
+                const response = await fetch('/buscar', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ product_id: productId })
+                });
+
+                const data = await response.json();
+
+                // Ocultar loading
+                document.getElementById('loading').style.display = 'none';
+
+                if (!data.encontrado) {
+                    mostrarErrorResults(data.error || 'No se encontraron resultados');
+                    return;
+                }
+
+                mostrarResultados(data);
+
+            } catch (error) {
+                document.getElementById('loading').style.display = 'none';
+                mostrarErrorResults('Error al buscar candidatos: ' + error.message);
+            }
+        }
+
+        function mostrarError(mensaje) {
+            const errorDiv = document.getElementById('errorMessage');
+            errorDiv.innerHTML = '<i class="fas fa-exclamation-circle"></i> ' + mensaje;
+            errorDiv.classList.add('show');
+        }
+
+        function mostrarErrorResults(mensaje) {
+            const errorDiv = document.getElementById('errorMessageResults');
+            errorDiv.innerHTML = '<i class="fas fa-exclamation-circle"></i> ' + mensaje;
+            errorDiv.classList.add('show');
+        }
+
+        function mostrarResultados(data) {
+            document.getElementById('results').classList.add('show');
+            
+            const productoInfo = document.getElementById('productoInfo');
+            productoInfo.innerHTML = `
+                <div class="info-item">
+                    <div class="info-label">PRODUCT_ID</div>
+                    <div class="info-value">${data.producto.PRODUCT_ID || 'N/A'}</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">DPTO</div>
+                    <div class="info-value">${data.producto.DPTO}</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">MUNICIPIO</div>
+                    <div class="info-value">${data.producto.MUNICIPIO}</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">LOCALIDAD</div>
+                    <div class="info-value">${data.producto.LOCALIDAD}</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">DIRECCIÓN</div>
+                    <div class="info-value">${data.producto.DIRECCION}</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">ROUTE_ID Actual</div>
+                    <div class="info-value">${data.producto.ROUTE_ID || 'None'}</div>
+                </div>
+            `;
+
+            // Mostrar candidatos
+            if (data.candidatos && data.candidatos.length > 0) {
+                const candidatosList = document.getElementById('candidatosList');
+                candidatosList.innerHTML = data.candidatos.map((candidato, index) => `
+                    <div class="candidato-card">
+                        <div class="candidato-header">
+                            <span class="candidato-numero">${index + 1}. PRODUCT_ID: ${candidato.PRODUCT_ID}</span>
+                            ${candidato.tipo_candidato ? `<span class="candidato-tipo ${candidato.tipo_candidato.includes('anterior') ? 'anterior' : 'posterior'}">${candidato.tipo_candidato}</span>` : ''}
+                        </div>
+                        
+                        <div class="candidato-direccion">
+                            <strong><i class="fas fa-map-marker-alt"></i> Dirección:</strong> ${candidato.DIRECCION}
+                        </div>
+                        
+                        <div class="candidato-info">
+                            <div class="candidato-info-item">
+                                <span class="candidato-info-label">ROUTE_ID:</span>
+                                <span class="candidato-info-value">${candidato.ROUTE_ID}</span>
+                                <button class="candidato-copy-btn" onclick="copiarTexto('${candidato.ROUTE_ID}', this)"><i class="fas fa-copy"></i></button>
+                            </div>
+                            <div class="candidato-info-item">
+                                <span class="candidato-info-label">ITINERARIO:</span>
+                                <span class="candidato-info-value">${candidato.ITINERARIO}</span>
+                                <button class="candidato-copy-btn" onclick="copiarTexto('${candidato.ITINERARIO}', this)"><i class="fas fa-copy"></i></button>
+                            </div>
+                            <div class="candidato-info-item">
+                                <span class="candidato-info-label">SECUENCIA:</span>
+                                <span class="candidato-info-value">${candidato.SECUENCIA}</span>
+                                <button class="candidato-copy-btn" onclick="copiarTexto('${candidato.SECUENCIA}', this)"><i class="fas fa-copy"></i></button>
+                            </div>
+                            <div class="candidato-info-item">
+                                <span class="candidato-info-label">Ciclo:</span>
+                                <span class="candidato-info-value">${candidato.CICLO}</span>
+                                <button class="candidato-copy-btn" onclick="copiarTexto('${candidato.CICLO}', this)"><i class="fas fa-copy"></i></button>
+                            </div>
+                            ${candidato.diferencia_puerta !== null ? `
+                            <div class="candidato-info-item" style="grid-column: 1 / -1; background: rgba(102, 126, 234, 0.1);">
+                                <span class="candidato-info-label"><i class="fas fa-ruler-horizontal"></i> Diferencia puerta:</span>
+                                <span class="candidato-info-value" style="color: #667eea; font-weight: 700;">${candidato.diferencia_puerta} ${candidato.diferencia_puerta === 1 ? 'metro' : 'metros'}</span>
+                            </div>
+                            ` : ''}
+                        </div>
+                    </div>
+                `).join('');
+
+                document.getElementById('candidatosSection').style.display = 'block';
+            }
+
+            // Mostrar análisis de itinerarios
+            if (data.itinerarios_info && data.itinerarios_info.total_unicos > 0) {
+                const itinerariosSection = document.getElementById('itinerariosSection');
+                const paridadInfo = data.itinerarios_info.paridad_info || {};
+                const paridadTexto = paridadInfo.paridad === 'par' ? 'PAR' : 
+                                    paridadInfo.paridad === 'impar' ? 'IMPAR' : 
+                                    paridadInfo.paridad || 'No determinada';
+                const paridadColor = paridadInfo.paridad === 'par' ? '#10b981' : 
+                                    paridadInfo.paridad === 'impar' ? '#f59e0b' : '#64748b';
+                
+                itinerariosSection.innerHTML = `
+                    <h2><i class="fas fa-chart-bar"></i> Análisis de Itinerarios</h2>
+                    <div style="background: rgba(59, 130, 246, 0.1); border-left: 4px solid ${paridadColor}; padding: 15px; border-radius: 8px; margin-bottom: 20px;">
+                        <div style="margin-bottom: 8px; font-size: 0.95rem; color: #94a3b8;">
+                            <strong>Análisis de todos los vecinos del mismo lado de la calle</strong>
+                        </div>
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-top: 12px;">
+                            <div style="color: #e2e8f0;">
+                                <strong>Paridad:</strong> <span style="color: ${paridadColor}; font-weight: 700;">${paridadTexto}</span>
+                            </div>
+                            <div style="color: #e2e8f0;">
+                                <strong>Total vecinos:</strong> <span style="color: #3b82f6; font-weight: 700;">${paridadInfo.total_vecinos_misma_paridad || 0}</span>
+                            </div>
+                            <div style="color: #e2e8f0;">
+                                <strong>Itinerarios únicos:</strong> <span style="color: #8b5cf6; font-weight: 700;">${data.itinerarios_info.total_unicos}</span>
+                            </div>
+                        </div>
+                    </div>
+                    ${data.itinerarios_info.detalle.map(item => `
+                        <div class="itinerario-item">
+                            <div class="itinerario-info">
+                                <span class="itinerario-numero">
+                                    <i class="fas fa-route"></i> ${item.itinerario}
+                                </span>
+                                <span class="itinerario-count">
+                                    cant: ${item.cantidad}
+                                </span>
+                            </div>
+                            <button class="btn-ver-itinerario" onclick="verCandidatosItinerario(${item.itinerario})">
+                                <i class="fas fa-eye"></i> Ver Vecinos
+                            </button>
+                        </div>
+                    `).join('')}
+                `;
+                itinerariosSection.style.display = 'block';
+            }
+
+            // Mostrar recomendación
+            if (data.recomendacion) {
+                const recomendacionInfo = document.getElementById('recomendacionInfo');
+                recomendacionInfo.innerHTML = `
+                    <div class="recomendacion-item">
+                        <div class="recomendacion-label">Dirección:</div>
+                        <div class="recomendacion-value">${data.recomendacion.DIRECCION}</div>
+                    </div>
+                    ${data.recomendacion.diferencia_puerta !== null ? `
+                    <div class="recomendacion-item">
+                        <div class="recomendacion-label">Distancia:</div>
+                        <div class="recomendacion-value">${data.recomendacion.diferencia_puerta} ${data.recomendacion.diferencia_puerta === 1 ? 'metro' : 'metros'} de la dirección buscada</div>
+                    </div>
+                    ` : ''}
+                    <div class="recomendacion-item">
+                        <div class="recomendacion-row">
+                            <div>
+                                <div class="recomendacion-label">ROUTE_ID:</div>
+                                <div class="recomendacion-value">${data.recomendacion.ROUTE_ID}</div>
+                            </div>
+                            <button class="copy-btn" onclick="copiarTexto('${data.recomendacion.ROUTE_ID}', this)">
+                                <i class="fas fa-copy"></i> Copiar
+                            </button>
+                        </div>
+                    </div>
+                    <div class="recomendacion-item">
+                        <div class="recomendacion-row">
+                            <div>
+                                <div class="recomendacion-label">ITINERARIO:</div>
+                                <div class="recomendacion-value">${data.recomendacion.ITINERARIO}</div>
+                            </div>
+                            <button class="copy-btn" onclick="copiarTexto('${data.recomendacion.ITINERARIO}', this)">
+                                <i class="fas fa-copy"></i> Copiar
+                            </button>
+                        </div>
+                    </div>
+                    <div class="recomendacion-item">
+                        <div class="recomendacion-row">
+                            <div>
+                                <div class="recomendacion-label">SECUENCIA (vecino):</div>
+                                <div class="recomendacion-value">${data.recomendacion.SECUENCIA}</div>
+                            </div>
+                            <button class="copy-btn" onclick="copiarTexto('${data.recomendacion.SECUENCIA}', this)">
+                                <i class="fas fa-copy"></i> Copiar
+                            </button>
+                        </div>
+                    </div>
+                    ${data.recomendacion.SECUENCIA_SUGERIDA !== null && data.recomendacion.SECUENCIA_SUGERIDA !== undefined ? `
+                    <div class="recomendacion-item">
+                        <div class="recomendacion-row">
+                            <div>
+                                <div class="recomendacion-label">SECUENCIA SUGERIDA (producto):</div>
+                                <div class="recomendacion-value" style="font-weight: 700; color: #10b981;">
+                                    ${data.recomendacion.SECUENCIA_SUGERIDA}
+                                    <i class="fas fa-arrow-right" style="margin: 0 8px;"></i>
+                                    <span style="font-size: 0.85em; color: #94a3b8;">(para enrutar el producto)</span>
+                                </div>
+                            </div>
+                            <button class="copy-btn" onclick="copiarTexto('${data.recomendacion.SECUENCIA_SUGERIDA}', this)">
+                                <i class="fas fa-copy"></i> Copiar
+                            </button>
+                        </div>
+                    </div>
+                    ` : ''}
+                    <div class="recomendacion-item">
+                        <div class="recomendacion-row">
+                            <div>
+                                <div class="recomendacion-label">Ciclo:</div>
+                                <div class="recomendacion-value">${data.recomendacion.CICLO}</div>
+                            </div>
+                            <button class="copy-btn" onclick="copiarTexto('${data.recomendacion.CICLO}', this)">
+                                <i class="fas fa-copy"></i> Copiar
+                            </button>
+                        </div>
+                    </div>
+                `;
+                document.getElementById('recomendacionCard').style.display = 'block';
+            }
+        }
+
+        async function copiarTexto(texto, boton) {
+            try {
+                await navigator.clipboard.writeText(texto);
+                const iconoOriginal = boton.innerHTML;
+                const esBotonPequeno = boton.classList.contains('candidato-copy-btn');
+                
+                if (esBotonPequeno) {
+                    boton.innerHTML = '<i class="fas fa-check"></i>';
+                } else {
+                    boton.innerHTML = '<i class="fas fa-check"></i> Copiado';
+                }
+                
+                boton.classList.add('copied');
+                
+                setTimeout(() => {
+                    boton.innerHTML = iconoOriginal;
+                    boton.classList.remove('copied');
+                }, 2000);
+            } catch (err) {
+                alert('Error al copiar: ' + err);
+            }
+        }
+
+        // Función para hacer toggle del contenido de candidatos
+        function toggleCandidatos() {
+            const content = document.getElementById('candidatosContent');
+            const icon = document.getElementById('toggleIcon');
+            
+            content.classList.toggle('collapsed');
+            icon.classList.toggle('collapsed');
+        }
+
+        // Función para ver vecinos de un itinerario específico
+        async function verCandidatosItinerario(itinerario) {
+            // Mostrar loading
+            const modalTitle = document.getElementById('modalTitle');
+            const modalBody = document.getElementById('modalBody');
+            
+            modalTitle.innerHTML = `<i class="fas fa-route"></i> Itinerario ${itinerario}`;
+            modalBody.innerHTML = '<div style="text-align: center; padding: 40px;"><div class="spinner" style="margin: 0 auto;"></div><p style="margin-top: 15px; color: #94a3b8;">Cargando vecinos...</p></div>';
+            
+            // Abrir modal mientras carga
+            document.getElementById('modalOverlay').classList.add('show');
+            document.body.style.overflow = 'hidden';
+            
+            try {
+                // Obtener el PRODUCT_ID del producto buscado (guardado globalmente)
+                const productId = window.currentProductId;
+                
+                if (!productId) {
+                    throw new Error('No se encontró el Product ID');
+                }
+                
+                // Hacer petición al backend para obtener TODOS los vecinos del itinerario
+                const response = await fetch('/api/obtener-vecinos-itinerario', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        product_id: productId,
+                        itinerario: itinerario
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (!response.ok || data.error) {
+                    throw new Error(data.error || 'Error al cargar vecinos');
+                }
+                
+                const candidatosFiltrados = data.vecinos;
+                
+                if (candidatosFiltrados.length === 0) {
+                    modalBody.innerHTML = '<div style="text-align: center; padding: 40px; color: #94a3b8;">No se encontraron vecinos para este itinerario en el mismo lado de la calle</div>';
+                    modalTitle.innerHTML = `<i class="fas fa-route"></i> Itinerario ${itinerario} - 0 Vecinos`;
+                    return;
+                }
+                
+                modalTitle.innerHTML = `<i class="fas fa-route"></i> Itinerario ${itinerario} - ${candidatosFiltrados.length} ${candidatosFiltrados.length === 1 ? 'Vecino' : 'Vecinos'}`;
+                
+                modalBody.innerHTML = candidatosFiltrados.map((candidato, index) => `
+                <div class="candidato-card" style="margin-bottom: 20px;">
+                    <div class="candidato-header">
+                        <span class="candidato-numero">${index + 1}. PRODUCT_ID: ${candidato.PRODUCT_ID}</span>
+                        ${candidato.tipo_candidato ? `<span class="candidato-tipo ${candidato.tipo_candidato.includes('anterior') ? 'anterior' : 'posterior'}">${candidato.tipo_candidato}</span>` : ''}
+                    </div>
+                    
+                    <div class="candidato-direccion">
+                        <strong><i class="fas fa-map-marker-alt"></i> Dirección:</strong> ${candidato.DIRECCION}
+                    </div>
+                    
+                    <div class="candidato-info">
+                        <div class="candidato-info-item">
+                            <span class="candidato-info-label">ROUTE_ID:</span>
+                            <span class="candidato-info-value">${candidato.ROUTE_ID}</span>
+                            <button class="candidato-copy-btn" onclick="copiarTexto('${candidato.ROUTE_ID}', this)"><i class="fas fa-copy"></i></button>
+                        </div>
+                        <div class="candidato-info-item">
+                            <span class="candidato-info-label">ITINERARIO:</span>
+                            <span class="candidato-info-value">${candidato.ITINERARIO}</span>
+                            <button class="candidato-copy-btn" onclick="copiarTexto('${candidato.ITINERARIO}', this)"><i class="fas fa-copy"></i></button>
+                        </div>
+                        <div class="candidato-info-item">
+                            <span class="candidato-info-label">SECUENCIA:</span>
+                            <span class="candidato-info-value">${candidato.SECUENCIA}</span>
+                            <button class="candidato-copy-btn" onclick="copiarTexto('${candidato.SECUENCIA}', this)"><i class="fas fa-copy"></i></button>
+                        </div>
+                        <div class="candidato-info-item">
+                            <span class="candidato-info-label">Ciclo:</span>
+                            <span class="candidato-info-value">${candidato.CICLO}</span>
+                            <button class="candidato-copy-btn" onclick="copiarTexto('${candidato.CICLO}', this)"><i class="fas fa-copy"></i></button>
+                        </div>
+                        ${candidato.diferencia_puerta !== null ? `
+                        <div class="candidato-info-item" style="grid-column: 1 / -1; background: rgba(102, 126, 234, 0.1);">
+                            <span class="candidato-info-label"><i class="fas fa-ruler-horizontal"></i> Diferencia puerta:</span>
+                            <span class="candidato-info-value" style="color: #667eea; font-weight: 700;">${candidato.diferencia_puerta} ${candidato.diferencia_puerta === 1 ? 'metro' : 'metros'}</span>
+                        </div>
+                        ` : ''}
+                    </div>
+                </div>
+            `).join('');
+                
+            } catch (error) {
+                console.error('Error al cargar vecinos del itinerario:', error);
+                modalTitle.innerHTML = `<i class="fas fa-exclamation-triangle"></i> Error`;
+                modalBody.innerHTML = `
+                    <div style="text-align: center; padding: 40px; color: #ef4444;">
+                        <i class="fas fa-exclamation-circle" style="font-size: 3rem; margin-bottom: 15px;"></i>
+                        <p style="font-size: 1.1rem; font-weight: 600;">Error al cargar vecinos</p>
+                        <p style="margin-top: 10px; color: #94a3b8;">${error.message}</p>
+                    </div>
+                `;
+            }
+        }
+
+        // Función para cerrar el modal
+        function cerrarModal(event) {
+            if (event) {
+                event.stopPropagation();
+            }
+            document.getElementById('modalOverlay').classList.remove('show');
+            document.body.style.overflow = '';
+        }
+
+        // Cerrar modal con tecla ESC
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                cerrarModal();
+            }
+        });
+
+        // Permitir buscar con Enter
+        document.getElementById('subscriptionId').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                buscarPorCuenta();
+            }
+        });
+
+        // Verificar procesamiento masivo en curso
+        document.addEventListener('DOMContentLoaded', function() {
+            (function verificarProcesamientoMasivo() {
+                const sessionId = localStorage.getItem('masivo_session_id');
+                
+                if (sessionId) {
+                    fetch(`/api/progreso-masivo/${sessionId}`)
+                        .then(response => {
+                            if (!response.ok) {
+                                throw new Error('No se pudo obtener el estado');
+                            }
+                            return response.json();
+                        })
+                        .then(data => {
+                            if (!data.completado && !data.cancelado && data.status !== 'error') {
+                                const porcentaje = Math.round((data.procesados / data.total) * 100);
+                                document.getElementById('notificacionDetalle').textContent = 
+                                    `${data.procesados} de ${data.total} productos (${porcentaje}%)`;
+                                document.getElementById('notificacionProcesando').style.display = 'block';
+                                setTimeout(verificarProcesamientoMasivo, 2000);
+                            } else {
+                                document.getElementById('notificacionProcesando').style.display = 'none';
+                                if (data.completado || data.cancelado || data.status === 'error') {
+                                    localStorage.removeItem('masivo_session_id');
+                                    localStorage.removeItem('masivo_tiempo_inicio');
+                                }
+                            }
+                        })
+                        .catch((error) => {
+                            console.log('Error verificando procesamiento masivo:', error);
+                            // No mostrar notificación, pero mantener sesión por si acaso
+                            document.getElementById('notificacionProcesando').style.display = 'none';
+                        });
+                }
+            })();
+        });
+    </script>
+
+    <style>
+        @keyframes slideInRight {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+    </style>
+</body>
+</html>
